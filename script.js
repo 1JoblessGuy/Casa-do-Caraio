@@ -13,10 +13,15 @@ let inimigos = [];
 let vida = 100;
 let jogoAtivo = true;
 let jogoPausado = false;
-let ultimaPosicaoSeta = { x: 0, y: 0 };
+let posicaoSeta = { x: 0, y: 0 };
+let posicaoMouse = { x: 0, y: 0 };
 let spawnTimer = 0;
 let spawnInterval = 120;
 let mousePressionado = false;
+
+// Raio do círculo circunscrito ao quadrado 200x200
+// Diagonal = 200 * √2 ≈ 282.84, raio = metade ≈ 141.42
+const RAIO_ORBITA = 141.42;
 
 let stats = {
     level: 1,
@@ -92,66 +97,60 @@ const melhorias = [
     }
 ];
 
-// Mouse move
+// Atualiza posição do mouse SEMPRE (mesmo sem clicar)
 document.addEventListener('mousemove', (e) => {
+    posicaoMouse.x = e.clientX;
+    posicaoMouse.y = e.clientY;
+    atualizarSeta();
+});
+
+// Calcula posição da seta no círculo circunscrito
+function atualizarSeta() {
     if (!jogoAtivo || jogoPausado) return;
 
     const rect = container.getBoundingClientRect();
     const centroX = rect.left + rect.width / 2;
     const centroY = rect.top + rect.height / 2;
 
-    const pontos = [
-        { x: centroX, y: rect.top },
-        { x: centroX, y: rect.bottom },
-        { x: rect.left, y: centroY },
-        { x: rect.right, y: centroY },
-        { x: rect.left, y: rect.top },
-        { x: rect.right, y: rect.top },
-        { x: rect.left, y: rect.bottom },
-        { x: rect.right, y: rect.bottom }
-    ];
+    // Ângulo do mouse em relação ao centro do quadrado
+    const dx = posicaoMouse.x - centroX;
+    const dy = posicaoMouse.y - centroY;
+    const angulo = Math.atan2(dy, dx);
 
-    let pontoMaisProximo = pontos[0];
-    let menorDistancia = Infinity;
+    // Posição da seta no círculo circunscrito
+    const setaX = centroX + Math.cos(angulo) * RAIO_ORBITA;
+    const setaY = centroY + Math.sin(angulo) * RAIO_ORBITA;
 
-    for (let ponto of pontos) {
-        const dx = e.clientX - ponto.x;
-        const dy = e.clientY - ponto.y;
-        const distancia = Math.sqrt(dx * dx + dy * dy);
-        if (distancia < menorDistancia) {
-            menorDistancia = distancia;
-            pontoMaisProximo = ponto;
-        }
-    }
+    posicaoSeta.x = setaX;
+    posicaoSeta.y = setaY;
 
-    seta.style.left = (pontoMaisProximo.x - rect.left) + 'px';
-    seta.style.top = (pontoMaisProximo.y - rect.top) + 'px';
+    // Posiciona visualmente (relativo ao container)
+    seta.style.left = (setaX - rect.left) + 'px';
+    seta.style.top = (setaY - rect.top) + 'px';
 
-    const dx = e.clientX - pontoMaisProximo.x;
-    const dy = e.clientY - pontoMaisProximo.y;
-    const angulo = Math.atan2(dy, dx) * 180 / Math.PI;
-    seta.style.transform = `translate(-15px, -20px) rotate(${angulo}deg)`;
+    // Rotação para apontar para o mouse
+    const anguloGraus = angulo * 180 / Math.PI;
+    seta.style.transform = `translate(-15px, -20px) rotate(${anguloGraus}deg)`;
+}
 
-    ultimaPosicaoSeta = { x: pontoMaisProximo.x, y: pontoMaisProximo.y };
-});
-
-// Sistema de segurar o mouse
+// Segurar mouse
 document.addEventListener('mousedown', (e) => {
     if (!jogoAtivo || jogoPausado) return;
     mousePressionado = true;
-    atirar(e);
+    atirar();
 });
 
 document.addEventListener('mouseup', () => {
     mousePressionado = false;
 });
 
-function atirar(e) {
+function atirar() {
     if (!jogoAtivo || jogoPausado) return;
     if (stats.ultimoTiro > 0) return;
 
-    const dx = e.clientX - ultimaPosicaoSeta.x;
-    const dy = e.clientY - ultimaPosicaoSeta.y;
+    // Direção real do mouse a partir da seta
+    const dx = posicaoMouse.x - posicaoSeta.x;
+    const dy = posicaoMouse.y - posicaoSeta.y;
     const anguloBase = Math.atan2(dy, dx);
 
     let angulos = [anguloBase];
@@ -171,8 +170,8 @@ function atirar(e) {
 
         const projetil = {
             elemento: document.createElement('div'),
-            x: ultimaPosicaoSeta.x,
-            y: ultimaPosicaoSeta.y,
+            x: posicaoSeta.x,
+            y: posicaoSeta.y,
             vx: vx,
             vy: vy,
             dano: stats.dano,
@@ -189,7 +188,6 @@ function atirar(e) {
     stats.ultimoTiro = stats.cadencia;
 }
 
-// Spawn de inimigos com tipos diferentes
 function spawnInimigo() {
     const lado = Math.floor(Math.random() * 4);
     let x, y;
@@ -200,12 +198,10 @@ function spawnInimigo() {
         case 3: x = -50; y = Math.random() * window.innerHeight; break;
     }
 
-    // Escolhe tipo de inimigo baseado em probabilidade
     const tipo = Math.random();
     let inimigo;
 
     if (tipo < 0.6) {
-        // Normal (60%)
         inimigo = {
             elemento: document.createElement('div'),
             x: x, y: y,
@@ -216,7 +212,6 @@ function spawnInimigo() {
             xp: 1
         };
     } else if (tipo < 0.85) {
-        // Tank (25%)
         inimigo = {
             elemento: document.createElement('div'),
             x: x, y: y,
@@ -227,7 +222,6 @@ function spawnInimigo() {
             xp: 3
         };
     } else {
-        // Fast (15%)
         inimigo = {
             elemento: document.createElement('div'),
             x: x, y: y,
@@ -297,11 +291,7 @@ function loopDoJogo() {
 
     // Auto-fire se mouse estiver pressionado
     if (mousePressionado && stats.ultimoTiro === 0) {
-        const evento = new MouseEvent('mousedown', {
-            clientX: ultimaPosicaoSeta.x + 100,
-            clientY: ultimaPosicaoSeta.y
-        });
-        atirar(evento);
+        atirar();
     }
 
     if (stats.ultimoTiro > 0) stats.ultimoTiro--;
@@ -313,7 +303,6 @@ function loopDoJogo() {
         if (spawnInterval > 40) spawnInterval -= 2;
     }
 
-    // Projéteis
     for (let i = projeteis.length - 1; i >= 0; i--) {
         const p = projeteis[i];
         p.x += p.vx;
@@ -328,7 +317,6 @@ function loopDoJogo() {
         }
     }
 
-    // Inimigos
     const rect = container.getBoundingClientRect();
     const centroCuboX = rect.left + rect.width / 2;
     const centroCuboY = rect.top + rect.height / 2;
@@ -344,7 +332,6 @@ function loopDoJogo() {
         inim.elemento.style.left = inim.x + 'px';
         inim.elemento.style.top = inim.y + 'px';
 
-        // Colisão com cubo
         const distanciaColisao = 100 + inim.tamanho / 2;
         if (distancia < distanciaColisao) {
             vida -= 10;
@@ -355,7 +342,6 @@ function loopDoJogo() {
             continue;
         }
 
-        // Colisão com projéteis
         for (let j = projeteis.length - 1; j >= 0; j--) {
             const p = projeteis[j];
             const distP = Math.sqrt((p.x - inim.x) ** 2 + (p.y - inim.y) ** 2);
