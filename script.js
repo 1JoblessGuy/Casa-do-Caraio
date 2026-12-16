@@ -16,6 +16,7 @@ let jogoPausado = false;
 let ultimaPosicaoSeta = { x: 0, y: 0 };
 let spawnTimer = 0;
 let spawnInterval = 120;
+let mousePressionado = false;
 
 let stats = {
     level: 1,
@@ -91,6 +92,7 @@ const melhorias = [
     }
 ];
 
+// Mouse move
 document.addEventListener('mousemove', (e) => {
     if (!jogoAtivo || jogoPausado) return;
 
@@ -133,7 +135,18 @@ document.addEventListener('mousemove', (e) => {
     ultimaPosicaoSeta = { x: pontoMaisProximo.x, y: pontoMaisProximo.y };
 });
 
-document.addEventListener('click', (e) => {
+// Sistema de segurar o mouse
+document.addEventListener('mousedown', (e) => {
+    if (!jogoAtivo || jogoPausado) return;
+    mousePressionado = true;
+    atirar(e);
+});
+
+document.addEventListener('mouseup', () => {
+    mousePressionado = false;
+});
+
+function atirar(e) {
     if (!jogoAtivo || jogoPausado) return;
     if (stats.ultimoTiro > 0) return;
 
@@ -174,8 +187,9 @@ document.addEventListener('click', (e) => {
     });
 
     stats.ultimoTiro = stats.cadencia;
-});
+}
 
+// Spawn de inimigos com tipos diferentes
 function spawnInimigo() {
     const lado = Math.floor(Math.random() * 4);
     let x, y;
@@ -186,14 +200,46 @@ function spawnInimigo() {
         case 3: x = -50; y = Math.random() * window.innerHeight; break;
     }
 
-    const inimigo = {
-        elemento: document.createElement('div'),
-        x: x, y: y,
-        velocidade: 2,
-        vida: 1
-    };
+    // Escolhe tipo de inimigo baseado em probabilidade
+    const tipo = Math.random();
+    let inimigo;
 
-    inimigo.elemento.className = 'inimigo';
+    if (tipo < 0.6) {
+        // Normal (60%)
+        inimigo = {
+            elemento: document.createElement('div'),
+            x: x, y: y,
+            velocidade: 2,
+            vida: 1,
+            tamanho: 30,
+            classe: 'inimigo',
+            xp: 1
+        };
+    } else if (tipo < 0.85) {
+        // Tank (25%)
+        inimigo = {
+            elemento: document.createElement('div'),
+            x: x, y: y,
+            velocidade: 1,
+            vida: 3,
+            tamanho: 50,
+            classe: 'inimigo-tank',
+            xp: 3
+        };
+    } else {
+        // Fast (15%)
+        inimigo = {
+            elemento: document.createElement('div'),
+            x: x, y: y,
+            velocidade: 4,
+            vida: 1,
+            tamanho: 20,
+            classe: 'inimigo-fast',
+            xp: 2
+        };
+    }
+
+    inimigo.elemento.className = inimigo.classe;
     document.body.appendChild(inimigo.elemento);
     inimigos.push(inimigo);
 }
@@ -249,6 +295,15 @@ function loopDoJogo() {
         return;
     }
 
+    // Auto-fire se mouse estiver pressionado
+    if (mousePressionado && stats.ultimoTiro === 0) {
+        const evento = new MouseEvent('mousedown', {
+            clientX: ultimaPosicaoSeta.x + 100,
+            clientY: ultimaPosicaoSeta.y
+        });
+        atirar(evento);
+    }
+
     if (stats.ultimoTiro > 0) stats.ultimoTiro--;
 
     spawnTimer++;
@@ -258,6 +313,7 @@ function loopDoJogo() {
         if (spawnInterval > 40) spawnInterval -= 2;
     }
 
+    // Projéteis
     for (let i = projeteis.length - 1; i >= 0; i--) {
         const p = projeteis[i];
         p.x += p.vx;
@@ -272,6 +328,7 @@ function loopDoJogo() {
         }
     }
 
+    // Inimigos
     const rect = container.getBoundingClientRect();
     const centroCuboX = rect.left + rect.width / 2;
     const centroCuboY = rect.top + rect.height / 2;
@@ -287,7 +344,9 @@ function loopDoJogo() {
         inim.elemento.style.left = inim.x + 'px';
         inim.elemento.style.top = inim.y + 'px';
 
-        if (distancia < 115) {
+        // Colisão com cubo
+        const distanciaColisao = 100 + inim.tamanho / 2;
+        if (distancia < distanciaColisao) {
             vida -= 10;
             barraVida.style.width = Math.max(0, vida / stats.vidaMaxima * 100) + '%';
             inim.elemento.remove();
@@ -296,11 +355,12 @@ function loopDoJogo() {
             continue;
         }
 
+        // Colisão com projéteis
         for (let j = projeteis.length - 1; j >= 0; j--) {
             const p = projeteis[j];
             const distP = Math.sqrt((p.x - inim.x) ** 2 + (p.y - inim.y) ** 2);
             
-            if (distP < 15 + p.tamanho / 2) {
+            if (distP < inim.tamanho / 2 + p.tamanho / 2) {
                 inim.vida -= p.dano;
                 p.elemento.remove();
                 projeteis.splice(j, 1);
@@ -308,7 +368,7 @@ function loopDoJogo() {
                 if (inim.vida <= 0) {
                     inim.elemento.remove();
                     inimigos.splice(i, 1);
-                    ganharXP(stats.xpPorKill);
+                    ganharXP(inim.xp);
                 }
                 break;
             }
@@ -342,6 +402,7 @@ function reiniciarJogo() {
     levelDisplay.textContent = 'Nível 1';
     jogoAtivo = true;
     jogoPausado = false;
+    mousePressionado = false;
     spawnTimer = 0;
     spawnInterval = 120;
     gameOverScreen.style.display = 'none';
