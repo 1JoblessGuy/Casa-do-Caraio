@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Defenda o Cubo</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="ui">
+        <div id="levelDisplay">Nível 1</div>
+        <div class="barra-container">
+            <div id="barraVida" class="barra-preenchimento" style="width: 100%"></div>
+            <div class="barra-label">VIDA</div>
+        </div>
+        <div class="barra-container">
+            <div id="barraXP" class="barra-preenchimento" style="width: 0%"></div>
+            <div class="barra-label">XP</div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="quadrado"></div>
+        <div class="seta" id="seta"></div>
+    </div>
+
+    <div id="levelUpScreen">
+        <h1>LEVEL UP!</h1>
+        <div id="opcoesMelhorias"></div>
+    </div>
+
+    <div id="gameOver">
+        <h1>GAME OVER</h1>
+        <p id="finalStats"></p>
+        <button onclick="reiniciarJogo()">Jogar Novamente</button>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
