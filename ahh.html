@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-">
+    <title>Jogo com Melhorias</title>
+    <style>
+        body {
+            margin: 0;
+            height: 100vh;
+            background-color: #222;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+            font-family: Arial, sans-serif;
+        }
+
+        #ui {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            color: white;
+            z-index: 100;
+        }
+
+        #levelDisplay {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #ffd700;
+        }
+
+        .barra-container {
+            width: 300px;
+            height: 25px;
+            background-color: #333;
+            border: 2px solid #fff;
+            border-radius: 5px;
+            overflow: hidden;
+            margin: 5px 0;
+            position: relative;
+        }
+
+        .barra-preenchimento {
+            height: 100%;
+            transition: width 0.3s ease-out;
+        }
+
+        #barraVida { background-color: #4CAF50; }
+        #barraXP { background-color: #00a8ff; }
+
+        .barra-label {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 12px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 1px 1px 2px black;
+        }
+
+        .container {
+            position: relative;
+            width: 200px;
+            height: 200px;
+        }
+
+        .quadrado {
+            width: 200px;
+            height: 200px;
+            background-color: #4CAF50;
+        }
+
+        .seta {
+            position: absolute;
+            width: 0;
+            height: 0;
+            border-top: 20px solid transparent;
+            border-bottom: 20px solid transparent;
+            border-left: 40px solid #fff;
+            transform: translate(-15px, -20px);
+            transition: left 0.2s ease-out, top 0.2s ease-out;
+            z-index: 10;
+        }
+
+        .projetil {
+            position: absolute;
+            background-color: #ff0;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #ff0;
+        }
+
+        .inimigo {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background-color: #ff4757;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #ff4757;
+        }
+
+        /* Tela de Level Up */
+        #levelUpScreen {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background-color: rgba(0, 0, 0, 0.85);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 300;
+        }
+
+        #levelUpScreen h1 {
+            color: #ffd700;
+            font-size: 48px;
+            margin-bottom: 30px;
+            text-shadow: 0 0 20px #ffd700;
+        }
+
+        #opcoesMelhorias {
+            display: flex;
+            gap: 20px;
+        }
+
+        .cartao-melhoria {
+            background-color: #2c3e50;
+            border: 3px solid #ffd700;
+            border-radius: 10px;
+            padding: 20px;
+            width: 200px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .cartao-melhoria:hover {
+            transform: translateY(-10px) scale(1.05);
+            background-color: #34495e;
+            box-shadow: 0 10px 30px rgba(255, 215, 0, 0.5);
+        }
+
+        .cartao-melhoria h2 {
+            color: #ffd700;
+            margin: 0 0 10px 0;
+            font-size: 22px;
+        }
+
+        .cartao-melhoria p {
+            margin: 5px 0;
+            font-size: 14px;
+        }
+
+        .cartao-melhoria .nivel {
+            color: #00a8ff;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+
+        /* Game Over */
+        #gameOver {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: rgba(0, 0, 0, 0.9);
+            padding: 40px;
+            border-radius: 10px;
+            text-align: center;
+            color: white;
+            display: none;
+            z-index: 200;
+        }
+
+        #gameOver h1 {
+            margin: 0 0 20px 0;
+            color: #ff4757;
+        }
+
+        #gameOver button {
+            padding: 15px 30px;
+            font-size: 18px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+
+        #gameOver button:hover { background-color: #45a049; }
+    </style>
+</head>
+<body>
+    <div id="ui">
+        <div id="levelDisplay">Nível 1</div>
+        <div class="barra-container">
+            <div id="barraVida" class="barra-preenchimento" style="width: 100%"></div>
+            <div class="barra-label">VIDA</div>
+        </div>
+        <div class="barra-container">
+            <div id="barraXP" class="barra-preenchimento" style="width: 0%"></div>
+            <div class="barra-label">XP</div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="quadrado"></div>
+        <div class="seta" id="seta"></div>
+    </div>
+
+    <div id="levelUpScreen">
+        <h1>LEVEL UP!</h1>
+        <div id="opcoesMelhorias"></div>
+    </div>
+
+    <div id="gameOver">
+        <h1>GAME OVER</h1>
+        <p id="finalStats"></p>
+        <button onclick="reiniciarJogo()">Jogar Novamente</button>
+    </div>
+
+    <script>
+        const seta = document.getElementById('seta');
+        const container = document.querySelector('.container');
+        const barraVida = document.getElementById('barraVida');
+        const barraXP = document.getElementById('barraXP');
+        const levelDisplay = document.getElementById('levelDisplay');
+        const levelUpScreen = document.getElementById('levelUpScreen');
+        const opcoesMelhorias = document.getElementById('opcoesMelhorias');
+        const gameOverScreen = document.getElementById('gameOver');
+        const finalStats = document.getElementById('finalStats');
+
+        let projeteis = [];
+        let inimigos = [];
+        let vida = 100;
+        let jogoAtivo = true;
+        let jogoPausado = false;
+        let ultimaPosicaoSeta = { x: 0, y: 0 };
+        let spawnTimer = 0;
+        let spawnInterval = 120;
+
+        // Stats do jogador
+        let stats = {
+            level: 1,
+            xp: 0,
+            xpNecessario: 5,
+            vidaMaxima: 100,
+            dano: 1,
+            velocidadeProjetil: 10,
+            tamanhoProjetil: 10,
+            cadencia: 0, // frames de cooldown
+            ultimoTiro: 0,
+            xpPorKill: 1,
+            tipoDisparo: 'normal', // 'normal', 'shotgun', 'triple'
+            projeteisPorTiro: 1
+        };
+
+        // Lista de melhorias disponíveis
+        const melhorias = [
+            {
+                id: 'dano',
+                nome: '💥 Mais Dano',
+                descricao: '+1 dano por projétil',
+                nivel: 0,
+                aplicar: () => { stats.dano += 1; }
+            },
+            {
+                id: 'shotgun',
+                nome: '🔫 Tiro de Doze',
+                descricao: 'Dispara 5 projéteis em leque',
+                nivel: 0,
+                aplicar: () => { 
+                    stats.tipoDisparo = 'shotgun';
+                    stats.projeteisPorTiro += 1;}
+            },
+            {
+                id: 'velProjetil',
+                nome: '⚡ Projétil Rápido',
+                descricao: '+3 velocidade do projétil',
+                nivel: 0,
+                aplicar: () => { stats.velocidadeProjetil += 3; }
+            },
+            {
+                id: 'tamanho',
+                nome: '🎯 Projétil Grande',
+                descricao: '+5 tamanho do projétil',
+                nivel: 0,
+                aplicar: () => { stats.tamanhoProjetil += 5; }
+            },
+            {
+                id: 'cadencia',
+                nome: '🔥 Cadência',
+                descricao: 'Atira mais rápido',
+                nivel: 0,
+                aplicar: () => { stats.cadencia = Math.max(0, stats.cadencia - 5); }
+            },
+            {
+                id: 'vidaMax',
+                nome: '❤️ Vida Máxima',
+                descricao: '+25 vida máxima (cura total)',
+                nivel: 0,
+                aplicar: () => { 
+                    stats.vidaMaxima += 25; 
+                    vida = stats.vidaMaxima;
+                    barraVida.style.width = '100%';
+                }
+            },
+            {
+                id: 'xpKill',
+                nome: '📚 Mais XP',
+                descricao: '+1 XP por inimigo morto',
+                nivel: 0,
+                aplicar: () => { stats.xpPorKill += 3; }
+            }
+        ];
+
+        // Mouse move
+        document.addEventListener('mousemove', (e) => {
+            if (!jogoAtivo || jogoPausado) return;
+
+            const rect = container.getBoundingClientRect();
+            const centroX = rect.left + rect.width / 2;
+            const centroY = rect.top + rect.height / 2;
+
+            const pontos = [
+                { x: centroX, y: rect.top },
+                { x: centroX, y: rect.bottom },
+                { x: rect.left, y: centroY },
+                { x: rect.right, y: centroY },
+                { x: rect.left, y: rect.top },
+                { x: rect.right, y: rect.top },
+                { x: rect.left, y: rect.bottom },
+                { x: rect.right, y: rect.bottom }
+            ];
+
+            let pontoMaisProximo = pontos[0];
+            let menorDistancia = Infinity;
+
+            for (let ponto of pontos) {
+                const dx = e.clientX - ponto.x;
+                const dy = e.clientY - ponto.y;
+                const distancia = Math.sqrt(dx * dx + dy * dy);
+                if (distancia < menorDistancia) {
+                    menorDistancia = distancia;
+                    pontoMaisProximo = ponto;
+                }
+            }
+
+            seta.style.left = (pontoMaisProximo.x - rect.left) + 'px';
+            seta.style.top = (pontoMaisProximo.y - rect.top) + 'px';
+
+            const dx = e.clientX - pontoMaisProximo.x;
+            const dy = e.clientY - pontoMaisProximo.y;
+            const angulo = Math.atan2(dy, dx) * 180 / Math.PI;
+            seta.style.transform = `translate(-15px, -20px) rotate(${angulo}deg)`;
+
+            ultimaPosicaoSeta = { x: pontoMaisProximo.x, y: pontoMaisProximo.y };
+        });
+
+            // Clique - atira com cadência
+        document.addEventListener('click', (e) => {
+            if (!jogoAtivo || jogoPausado) return;
+            if (stats.ultimoTiro > 0) return;
+
+            const dx = e.clientX - ultimaPosicaoSeta.x;
+            const dy = e.clientY - ultimaPosicaoSeta.y;
+            const anguloBase = Math.atan2(dy, dx);
+
+            // Calcula quantos projéteis e o ângulo de cada um
+            let angulos = [anguloBase];
+            
+            if (stats.tipoDisparo === 'shotgun') {
+                angulos = [];
+                const dispersao = 0.4; // radians (~23 graus entre cada projétil)
+                for (let i = 0; i < stats.projeteisPorTiro; i++) {
+                    const offset = (i - (stats.projeteisPorTiro - 1) / 2) * dispersao;
+                    angulos.push(anguloBase + offset);
+                }
+            }
+
+            // Cria um projétil para cada ângulo
+            angulos.forEach(angulo => {
+                const vx = Math.cos(angulo) * stats.velocidadeProjetil;
+                const vy = Math.sin(angulo) * stats.velocidadeProjetil;
+
+                const projetil = {
+                    elemento: document.createElement('div'),
+                    x: ultimaPosicaoSeta.x,
+                    y: ultimaPosicaoSeta.y,
+                    vx: vx,
+                    vy: vy,
+                    dano: stats.dano,
+                    tamanho: stats.tamanhoProjetil
+                };
+
+                projetil.elemento.className = 'projetil';
+                projetil.elemento.style.width = stats.tamanhoProjetil + 'px';
+                projetil.elemento.style.height = stats.tamanhoProjetil + 'px';
+                document.body.appendChild(projetil.elemento);
+                projeteis.push(projetil);
+            });
+
+            stats.ultimoTiro = stats.cadencia;
+        });
+
+        function spawnInimigo() {
+            const lado = Math.floor(Math.random() * 4);
+            let x, y;
+            switch(lado) {
+                case 0: x = Math.random() * window.innerWidth; y = -50; break;
+                case 1: x = window.innerWidth + 50; y = Math.random() * window.innerHeight; break;
+                case 2: x = Math.random() * window.innerWidth; y = window.innerHeight + 50; break;
+                case 3: x = -50; y = Math.random() * window.innerHeight; break;
+            }
+
+            const inimigo = {
+                elemento: document.createElement('div'),
+                x: x, y: y,
+                velocidade: 2,
+                vida: 1
+            };
+
+            inimigo.elemento.className = 'inimigo';
+            document.body.appendChild(inimigo.elemento);
+            inimigos.push(inimigo);
+        }
+
+        // Ganha XP
+        function ganharXP(qtd) {
+            stats.xp += qtd;
+            while (stats.xp >= stats.xpNecessario) {
+                stats.xp -= stats.xpNecessario;
+                stats.level++;
+                stats.xpNecessario = Math.floor(stats.xpNecessario * 1.5);
+                levelDisplay.textContent = 'Nível ' + stats.level;
+                mostrarTelaMelhorias();
+            }
+            barraXP.style.width = (stats.xp / stats.xpNecessario * 100) + '%';
+        }
+
+        // Tela de melhorias
+        function mostrarTelaMelhorias() {
+            jogoPausado = true;
+            opcoesMelhorias.innerHTML = '';
+
+            // Escolhe 3 melhorias aleatórias
+            const disponiveis = [...melhorias];
+            const escolhidas = [];
+            for (let i = 0; i < 3 && disponiveis.length > 0; i++) {
+                const idx = Math.floor(Math.random() * disponiveis.length);
+                escolhidas.push(disponiveis[idx]);
+                disponiveis.splice(idx, 1);
+            }
+
+            escolhidas.forEach(melhoria => {
+                const cartao = document.createElement('div');
+                cartao.className = 'cartao-melhoria';
+                cartao.innerHTML = `
+                    <h2>${melhoria.nome}</h2>
+                    <p>${melhoria.descricao}</p>
+                    <div class="nivel">Nível atual: ${melhoria.nivel}</div>
+                `;
+                cartao.onclick = () => {
+                    melhoria.aplicar();
+                    melhoria.nivel++;
+                    levelUpScreen.style.display = 'none';
+                    jogoPausado = false;
+                };
+                opcoesMelhorias.appendChild(cartao);
+            });
+
+            levelUpScreen.style.display = 'flex';
+        }
+
+        function loopDoJogo() {
+            if (!jogoAtivo) return;
+            if (jogoPausado) {
+                requestAnimationFrame(loopDoJogo);
+                return;
+            }
+
+            // Cooldown do tiro
+            if (stats.ultimoTiro > 0) stats.ultimoTiro--;
+
+            // Spawn
+            spawnTimer++;
+            if (spawnTimer >= spawnInterval) {
+                spawnInimigo();
+                spawnTimer = 0;
+                if (spawnInterval > 40) spawnInterval -= 2;
+            }
+
+            // Projéteis
+            for (let i = projeteis.length - 1; i >= 0; i--) {
+                const p = projeteis[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.elemento.style.left = p.x + 'px';
+                p.elemento.style.top = p.y + 'px';
+
+                if (p.x < -50 || p.x > window.innerWidth + 50 || 
+                    p.y < -50 || p.y > window.innerHeight + 50) {
+                    p.elemento.remove();
+                    projeteis.splice(i, 1);
+                }
+            }
+
+            // Inimigos
+            const rect = container.getBoundingClientRect();
+            const centroCuboX = rect.left + rect.width / 2;
+            const centroCuboY = rect.top + rect.height / 2;
+
+            for (let i = inimigos.length - 1; i >= 0; i--) {
+                const inim = inimigos[i];
+                const dx = centroCuboX - inim.x;
+                const dy = centroCuboY - inim.y;
+                const distancia = Math.sqrt(dx * dx + dy * dy);
+                
+                inim.x += (dx / distancia) * inim.velocidade;
+                inim.y += (dy / distancia) * inim.velocidade;
+                inim.elemento.style.left = inim.x + 'px';
+                inim.elemento.style.top = inim.y + 'px';
+
+                // Colisão com cubo
+                if (distancia < 115) {
+                    vida -= 10;
+                    barraVida.style.width = Math.max(0, vida / stats.vidaMaxima * 100) + '%';
+                    inim.elemento.remove();
+                    inimigos.splice(i, 1);
+                    if (vida <= 0) { gameOver(); return; }
+                    continue;
+                }
+
+                // Colisão com projéteis
+                for (let j = projeteis.length - 1; j >= 0; j--) {
+                    const p = projeteis[j];
+                    const distP = Math.sqrt((p.x - inim.x) ** 2 + (p.y - inim.y) ** 2);
+                    
+                    if (distP < 15 + p.tamanho / 2) {
+                        inim.vida -= p.dano;
+                        p.elemento.remove();
+                        projeteis.splice(j, 1);
+                        
+                        if (inim.vida <= 0) {
+                            inim.elemento.remove();
+                            inimigos.splice(i, 1);
+                            ganharXP(stats.xpPorKill);
+                        }
+                        break;
+                    }
+                }
+            }
+
+            requestAnimationFrame(loopDoJogo);
+        }
+
+        function gameOver() {
+            jogoAtivo = false;
+            finalStats.textContent = `Você chegou ao nível ${stats.level}`;
+            gameOverScreen.style.display = 'block';
+        }
+
+        function reiniciarJogo() {
+            projeteis.forEach(p => p.elemento.remove());
+            inimigos.forEach(i => i.elemento.remove());
+            projeteis = [];
+            inimigos = [];
+            vida = 100;
+            stats = {
+                level: 1, xp: 0, xpNecessario: 5,
+                vidaMaxima: 100, dano: 1, velocidadeProjetil: 10,
+                tamanhoProjetil: 10, cadencia: 0, ultimoTiro: 0, xpPorKill: 1, tipoDisparo: 'normal', projeteisPorTiro: 1
+            };
+            melhorias.forEach(m => m.nivel = 0);
+            barraVida.style.width = '100%';
+            barraXP.style.width = '0%';
+            levelDisplay.textContent = 'Nível 1';
+            jogoAtivo = true;
+            jogoPausado = false;
+            spawnTimer = 0;
+            spawnInterval = 120;
+            gameOverScreen.style.display = 'none';
+            loopDoJogo();
+        }
+
+        loopDoJogo();
+    </script>
+</body>
+</html>
